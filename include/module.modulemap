@@ -1,0 +1,4 @@
+module CPageObservation {
+    header "page_observation.h"
+    export *
+}
