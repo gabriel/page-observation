@@ -1,0 +1,12 @@
+{
+  "version": "1", "url": "https://example.org/shop", "title": "Shop",
+  "truncated": false,
+  "content": [
+    {"kind":"heading","text":"Stock","level":2},
+    {"kind":"paragraph","text":"Available","context":"Blue jacket"},
+    {"kind":"paragraph","text":"Available","context":"Red jacket"}
+  ],
+  "controls": [
+    {"role":{"value":"link","source":"html"},"name":{"value":"Size guide","source":"accessibility"},"destination":"https://example.org/sizes"}
+  ]
+}

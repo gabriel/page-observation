@@ -1,0 +1,12 @@
+name: Check
+on: [push, pull_request]
+jobs:
+  reader:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked
+      - run: swiftc -I include tests/bridge.swift target/debug/libpage_observation.a -o target/bridge-test && target/bridge-test tests/shop.json
