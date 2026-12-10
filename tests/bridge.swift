@@ -9,6 +9,9 @@ func read(_ data: Data) -> (Int32, String) {
     }
 }
 
-let (status, text) = read(try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
-precondition(status == 0 && text.hasPrefix("# Shop"))
+let checkout = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+let (status, tree) = read(checkout)
+precondition(status == 0 && tree.contains(#"    button "Place order" [ref="e14"] [state.disabled=true]"#))
+let duplicate = String(decoding: checkout, as: UTF8.self).replacingOccurrences(of: #""e14""#, with: #""e13""#)
+precondition(read(Data(duplicate.utf8)).0 == 2)
 precondition(read(Data("{}".utf8)).0 == 2)

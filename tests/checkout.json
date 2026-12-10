@@ -1,0 +1,34 @@
+{
+  "version": "2",
+  "snapshot_id": "checkout-42",
+  "url": "https://example.org/checkout",
+  "title": "Checkout",
+  "truncated": false,
+  "nodes": [
+    {
+      "role": {"value": "form", "source": "html"},
+      "name": {"value": "Checkout", "source": "accessibility"},
+      "children": [
+        {
+          "role": {"value": "textbox", "source": "accessibility"},
+          "name": {"value": "Email address", "source": "accessibility"},
+          "ref": "e12",
+          "value": {"value": "", "source": "html"},
+          "states": {"required": {"value": true, "source": "html"}}
+        },
+        {
+          "role": {"value": "checkbox", "source": "aria"},
+          "name": {"value": "Select all items", "source": "visible_text"},
+          "ref": "e13",
+          "states": {"checked": {"value": "mixed", "source": "aria"}}
+        },
+        {
+          "role": {"value": "button", "source": "html"},
+          "name": {"value": "Place order", "source": "accessibility"},
+          "ref": "e14",
+          "states": {"disabled": {"value": true, "source": "html"}}
+        }
+      ]
+    }
+  ]
+}

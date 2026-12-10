@@ -1,4 +1,4 @@
-use crate::{PageObservation, semantic_markdown};
+use crate::{PageObservation, agent_tree};
 use std::{ptr, slice};
 
 #[repr(C)]
@@ -26,7 +26,10 @@ pub unsafe extern "C" fn page_observation_read(data: *const u8, len: usize) -> R
     }
     let bytes = unsafe { slice::from_raw_parts(data, len) };
     match serde_json::from_slice::<PageObservation>(bytes) {
-        Ok(page) => result(0, semantic_markdown(&page)),
+        Ok(page) => match agent_tree(&page) {
+            Ok(tree) => result(0, tree),
+            Err(error) => result(2, error.into()),
+        },
         Err(error) => result(2, error.to_string()),
     }
 }
