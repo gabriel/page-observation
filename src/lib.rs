@@ -19,17 +19,9 @@ use std::collections::BTreeMap;
 mod ffi;
 mod tree;
 
-/// The wire format identifier. Serialized as the JSON string `"2"`.
-#[derive(Debug, Serialize, Deserialize)]
-pub enum SnapshotVersion {
-    #[serde(rename = "2")]
-    V2,
-}
-
 /// A single browser-host capture in reading order.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PageObservation {
-    pub version: SnapshotVersion,
     /// Fresh host-issued identity for this capture and its element references.
     pub snapshot_id: String,
     pub url: String,

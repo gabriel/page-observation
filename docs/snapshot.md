@@ -8,7 +8,6 @@ Every page field is required.
 
 | Field | JSON type | Meaning |
 | --- | --- | --- |
-| `version` | string | The format identifier `"2"`. |
 | `snapshot_id` | string | A fresh, nonblank ID assigned by the host for this capture. |
 | `url`, `title` | strings | The observed page URL and title. |
 | `truncated` | boolean | Set to `true` if the host could capture only part of the requested scope. |

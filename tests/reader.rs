@@ -27,17 +27,6 @@ fn checkout_preserves_order_hierarchy_and_observed_control_properties() {
 }
 
 #[test]
-fn the_wire_version_is_required_and_must_be_supported() {
-    let mut snapshot = checkout();
-    for version in [json!("1"), json!("3"), json!(2)] {
-        snapshot["version"] = version;
-        assert!(serde_json::from_value::<PageObservation>(snapshot.clone()).is_err());
-    }
-    snapshot.as_object_mut().unwrap().remove("version");
-    assert!(serde_json::from_value::<PageObservation>(snapshot).is_err());
-}
-
-#[test]
 fn empty_or_ambiguous_references_fail() {
     for id in ["", " ", "e13"] {
         let mut snapshot = checkout();

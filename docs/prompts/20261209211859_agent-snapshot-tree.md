@@ -19,3 +19,11 @@ The repository instructions request a branch, commit, push, and PR plus PR monit
 Delegated prompt for GPT-6 Luna:
 
 > Monitor PR #2 in gabriel/page-observation again for the API cleanup commit on codex/gabriel/agent-snapshot-tree. Verify the current head and wait for both push and pull request checks to complete. If checks fail, fix failures on this branch, commit and push, and verify the updated head. Report the verified SHA and results. Work in /Users/gabe/projects.next/page-observation.
+
+## Follow-up
+
+> Remove versioning, just change it
+
+Delegated prompt for GPT-6 Luna:
+
+> Monitor PR #2 in gabriel/page-observation again for the commit removing snapshot versioning. Verify both push and pull request checks on the current head. Fix any failures on this branch, commit and push fixes, then verify the updated head. Report the verified SHA and results.
