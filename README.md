@@ -1,6 +1,6 @@
 # page-observation
 
-Rust library for reading host-captured web pages as structured JSON and rendering a compact accessibility tree for an agent. A checkout snapshot renders like this:
+Give an agent a compact view of a rendered web page, including the controls it can target and their observed state. The browser host supplies a JSON snapshot. This Rust library renders its nodes in order, with indentation for parent-child relationships.
 
 ```text
 page "Checkout" [url="https://example.org/checkout"] [snapshot="checkout-42"]
@@ -10,33 +10,40 @@ page "Checkout" [url="https://example.org/checkout"] [snapshot="checkout-42"]
     button "Place order" [ref="e14"] [state.disabled=true]
 ```
 
-## Reading a snapshot
+Here the agent can ask the host to fill the empty email field using snapshot `checkout-42` and reference `e12`. A fresh snapshot tells it whether “Place order” has become enabled. [Checkout JSON](tests/checkout.json) · [Snapshot format and host contract](docs/snapshot.md)
+
+## Rust
+
+From the repository root, read the checkout fixture, inspect the first node, and render the tree.
 
 ```rust
-use page_observation::{PageObservation, agent_tree};
+use page_observation::PageObservation;
 
-let page: PageObservation = serde_json::from_str(json)?;
-let tree = agent_tree(&page)?;
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let json = std::fs::read("tests/checkout.json")?;
+    let page: PageObservation = serde_json::from_slice(&json)?;
+    assert_eq!(page.nodes[0].role.value, "form");
+    println!("{}", page.render_tree()?);
+    Ok(())
+}
 ```
 
-Version 2 JSON carries a page title, URL, snapshot ID, capture truncation flag, and ordered root nodes. Each node has a role and can carry a computed accessible name, description, visible text, heading level, link destination, control value, states, reference, and ordered children. Roles, names, descriptions, values, and states carry their sources in JSON. Values and states support booleans, numbers, strings, and lists of strings. Omit unobserved properties. An observed empty string, false, or mixed checkbox state is meaningful. See [the checkout fixture](tests/checkout.json) for the complete wire format.
+## C and Swift
 
-## Browser host contract
+Build the static library with `cargo build --locked` and link it into the host. Include `page_observation.h` in C or import `CPageObservation` in Swift using the `include` directory as a module search path.
 
-The host captures the rendered page, including accessible roles, computed names, hierarchy, and current control state. It chooses the capture scope and sets `truncated` when coverage is incomplete. The reader displays that flag and renders every supplied node. Capture a relevant subtree for a smaller response.
+Call `page_observation_render_tree(json, length)` with up to 4 MiB of UTF-8 JSON. Read `result.len` bytes from `result.data`. Status `0` returns the tree, `1` reports an invalid input buffer, and `2` reports invalid snapshot data. Copy any bytes you need, then call `page_observation_result_free(result)` exactly once, including on error. [C header](include/page_observation.h) · [Swift example](tests/bridge.swift)
 
-The host assigns a fresh, nonempty `snapshot_id` per observation and a unique, nonempty `ref` to each node it can resolve to a live element. An agent passes the snapshot ID and reference back together. The host must reject stale pairs, verify the target supports the requested action, and capture the resulting page state. For example, after filling `("checkout-42", "e12")`, read a fresh snapshot to check whether “Place order” is enabled. Capture, element lookup, and action execution belong to the browser host.
-
-## Migration from Markdown
-
-Use `agent_tree(&page)?` in place of `semantic_markdown(&page)`. The C and Swift entry point `page_observation_read` now returns length-delimited UTF-8 tree text on success with the same allocation and status conventions. Both entry points report invalid snapshot references as errors.
-
-Existing [version 1 snapshots](tests/shop.json) still deserialize. The reader renders content blocks followed by controls in their supplied order, preserving context, destinations, and observed states. Version 1 supplies no live references or parent-child relationships. Hosts can adopt version 2 when they capture that information.
-
-## Checks
+## Run the checks
 
 ```sh
 cargo test --locked
+cargo doc --locked --no-deps
+```
+
+On macOS, build and run the Swift example against the checkout fixture.
+
+```sh
 cargo build --locked
 swiftc -I include tests/bridge.swift target/debug/libpage_observation.a -o target/bridge-test
 target/bridge-test tests/checkout.json

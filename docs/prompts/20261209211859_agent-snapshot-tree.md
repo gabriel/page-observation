@@ -11,3 +11,11 @@ The repository instructions request a branch, commit, push, and PR plus PR monit
 ## Delegated prompt for GPT-6 Luna
 
 > Monitor the open PR for codex/gabriel/agent-snapshot-tree in gabriel/page-observation through completion of CI on its latest commit. If checks fail, diagnose them, fix any failures on the PR branch, commit and push the fixes, and monitor the updated commit. Report the PR number, verified commit, and check results. Work in /Users/gabe/projects.next/page-observation.
+
+## Follow-up
+
+> Update the documentation and readme.. Remove old APIs that suck we don't care about compatibility
+
+Delegated prompt for GPT-6 Luna:
+
+> Monitor PR #2 in gabriel/page-observation again for the API cleanup commit on codex/gabriel/agent-snapshot-tree. Verify the current head and wait for both push and pull request checks to complete. If checks fail, fix failures on this branch, commit and push, and verify the updated head. Report the verified SHA and results. Work in /Users/gabe/projects.next/page-observation.

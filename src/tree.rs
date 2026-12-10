@@ -1,4 +1,4 @@
-use crate::{BlockKind, Node, PageObservation};
+use crate::{Node, PageObservation};
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -17,15 +17,6 @@ fn label(text: &str) -> String {
 
 fn property<T: Serialize + ?Sized>(out: &mut String, key: &str, value: &T) {
     out.push_str(&format!(" [{key}={}]", literal(value)));
-}
-
-fn header(title: &str, url: &str, truncated: bool) -> String {
-    let mut out = format!("page {}", literal(title));
-    property(&mut out, "url", url);
-    if truncated {
-        property(&mut out, "truncated", &true);
-    }
-    out
 }
 
 fn render_nodes<'a>(
@@ -71,53 +62,25 @@ fn render_nodes<'a>(
     Ok(())
 }
 
-/// Render every supplied node. Returns an error for ambiguous or empty v2 references
-/// or a missing snapshot identity. Fact sources remain available in the JSON.
-pub fn agent_tree(page: &PageObservation) -> Result<String, &'static str> {
-    match page {
-        PageObservation::V2(page) => {
-            if page.snapshot_id.trim().is_empty() {
-                return Err("snapshot_id must be nonempty");
-            }
-            let mut out = header(&page.title, &page.url, page.truncated);
-            property(&mut out, "snapshot", &page.snapshot_id);
-            render_nodes(&page.nodes, 1, &mut HashSet::new(), &mut out)?;
-            Ok(out)
+impl PageObservation {
+    /// Render the page header and every supplied node in capture order.
+    /// Indentation encodes parentage. Typed values use JSON literals.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the snapshot ID is blank or any supplied element
+    /// reference is blank or repeated, including across different subtrees.
+    pub fn render_tree(&self) -> Result<String, &'static str> {
+        if self.snapshot_id.trim().is_empty() {
+            return Err("snapshot_id must be nonempty");
         }
-        PageObservation::V1(page) => {
-            let mut out = header(&page.title, &page.url, page.truncated);
-            for block in &page.content {
-                let role = match block.kind {
-                    BlockKind::Heading => "heading",
-                    BlockKind::Paragraph => "paragraph",
-                    BlockKind::ListItem => "listitem",
-                };
-                out.push_str(&format!("\n  {role}"));
-                property(&mut out, "text", &block.text);
-                if let Some(level) = block.level {
-                    property(&mut out, "level", &level);
-                }
-                if let Some(context) = &block.context {
-                    property(&mut out, "context", context);
-                }
-            }
-            for control in &page.controls {
-                out.push_str(&format!(
-                    "\n  {} {}",
-                    label(&control.role.value),
-                    literal(&control.name.value)
-                ));
-                if let Some(context) = &control.context {
-                    property(&mut out, "context", context);
-                }
-                if let Some(destination) = &control.destination {
-                    property(&mut out, "url", destination);
-                }
-                for (key, state) in &control.states {
-                    property(&mut out, &format!("state.{}", label(key)), &state.value);
-                }
-            }
-            Ok(out)
+        let mut out = format!("page {}", literal(&self.title));
+        property(&mut out, "url", &self.url);
+        if self.truncated {
+            property(&mut out, "truncated", &true);
         }
+        property(&mut out, "snapshot", &self.snapshot_id);
+        render_nodes(&self.nodes, 1, &mut HashSet::new(), &mut out)?;
+        Ok(out)
     }
 }

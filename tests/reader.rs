@@ -1,4 +1,4 @@
-use page_observation::{PageObservation, agent_tree};
+use page_observation::PageObservation;
 use serde_json::{Value, json};
 
 fn checkout() -> Value {
@@ -6,7 +6,9 @@ fn checkout() -> Value {
 }
 
 fn render(snapshot: Value) -> Result<String, &'static str> {
-    agent_tree(&serde_json::from_value(snapshot).unwrap())
+    serde_json::from_value::<PageObservation>(snapshot)
+        .unwrap()
+        .render_tree()
 }
 
 #[test]
@@ -15,7 +17,7 @@ fn checkout_preserves_order_hierarchy_and_observed_control_properties() {
     let page: PageObservation = serde_json::from_value(snapshot.clone()).unwrap();
     assert_eq!(serde_json::to_value(&page).unwrap(), snapshot);
     assert_eq!(
-        agent_tree(&page).unwrap(),
+        page.render_tree().unwrap(),
         r#"page "Checkout" [url="https://example.org/checkout"] [snapshot="checkout-42"]
   form "Checkout"
     textbox "Email address" [ref="e12"] [value=""] [state.required=true]
@@ -25,20 +27,14 @@ fn checkout_preserves_order_hierarchy_and_observed_control_properties() {
 }
 
 #[test]
-fn legacy_content_and_destinationless_controls_survive() {
-    let mut shop: Value = serde_json::from_str(include_str!("shop.json")).unwrap();
-    shop["controls"].as_array_mut().unwrap().push(json!({
-        "role": {"value": "button", "source": "html"},
-        "name": {"value": "Buy", "source": "visible_text"},
-        "context": "Blue jacket",
-        "states": {"disabled": {"value": false, "source": "html"}}
-    }));
-    let tree = render(shop).unwrap();
-    assert!(tree.contains(r#"paragraph [text="Available"] [context="Blue jacket"]"#));
-    assert!(tree.contains(r#"paragraph [text="Available"] [context="Red jacket"]"#));
-    assert!(tree.contains(r#"link "Size guide" [url="https://example.org/sizes"]"#));
-    assert!(tree.contains(r#"button "Buy" [context="Blue jacket"] [state.disabled=false]"#));
-    assert!(!tree.contains("[ref="));
+fn the_wire_version_is_required_and_must_be_supported() {
+    let mut snapshot = checkout();
+    for version in [json!("1"), json!("3"), json!(2)] {
+        snapshot["version"] = version;
+        assert!(serde_json::from_value::<PageObservation>(snapshot.clone()).is_err());
+    }
+    snapshot.as_object_mut().unwrap().remove("version");
+    assert!(serde_json::from_value::<PageObservation>(snapshot).is_err());
 }
 
 #[test]
