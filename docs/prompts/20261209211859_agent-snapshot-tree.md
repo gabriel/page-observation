@@ -27,3 +27,11 @@ Delegated prompt for GPT-6 Luna:
 Delegated prompt for GPT-6 Luna:
 
 > Monitor PR #2 in gabriel/page-observation again for the commit removing snapshot versioning. Verify both push and pull request checks on the current head. Fix any failures on this branch, commit and push fixes, then verify the updated head. Report the verified SHA and results.
+
+## Release
+
+> Merge and release new version
+
+Delegated prompt for GPT-6 Luna:
+
+> Monitor PR #2 in gabriel/page-observation after the 0.2.0 package bump. Verify both push and pull request checks on its latest head. Fix any failures on the PR branch, commit and push fixes, and recheck the updated head. Report the verified commit and check results.
