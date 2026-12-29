@@ -1,10 +1,57 @@
 name: Check
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   reader:
-    runs-on: macos-latest
+    # The runner's job-start hook independently checks the repository, actor and event.
+    runs-on: >-
+      ${{ fromJSON(
+        github.repository == 'gabriel/page-observation' &&
+        github.actor == 'gabriel' && github.triggering_actor == 'gabriel' &&
+        ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+         (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/')) ||
+         (github.event_name == 'pull_request' &&
+          github.event.pull_request.user.login == 'gabriel' &&
+          github.event.pull_request.head.repo.full_name == github.repository)) &&
+        '["self-hosted", "macOS", "ARM64", "tart-public", "page-observation-ci"]' ||
+        '["macos-latest"]') }}
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "2"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep Rust and Cargo local to this Tart runner
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: |
+          export CARGO_HOME="$RUNNER_TOOL_CACHE/cargo"
+          export RUSTUP_HOME="$RUNNER_TOOL_CACHE/rustup"
+          if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
+            installer="$RUNNER_TEMP/rustup-init"
+            curl --proto '=https' -fsSL --retry 3 -o "$installer" \
+              https://static.rust-lang.org/rustup/archive/1.29.4/aarch64-apple-darwin/rustup-init
+            echo "217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8  $installer" | shasum -a 256 -c -
+            chmod +x "$installer"
+            "$installer" -y --no-modify-path --default-toolchain none
+          fi
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUSTUP_HOME" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
